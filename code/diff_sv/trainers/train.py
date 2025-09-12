@@ -23,6 +23,7 @@ class ModelTrainer:
         args = None
         vox1 = None
         voices = None
+        audio_set = None
         model = None
         logger = None
         criterion = None
@@ -33,13 +34,14 @@ class ModelTrainer:
         enrollment_loader = None
         dev_loader_voices = None
         eval_loader_voices = None
+        eval_loader_audio_set = None
 
     def run(self):
         self.best_eer = 1000
         self.update_best_model_dic = [0]
         self.best_model_dic = None
         self.best_epoch = None
-        self.idx_for_log = len(self.train_loader) // self.args['number_iteration_for_log']
+        # self.idx_for_log = len(self.train_loader) // self.args['number_iteration_for_log']
         self.log_step = 0
         self.global_step = 0
         self._loss = 0.
@@ -47,17 +49,24 @@ class ModelTrainer:
         self._loss_prior = 0.
         self._loss_diff = 0.
 
-        for epoch in range(self.args['epoch']):
-            self.train_set_sampler.set_epoch(epoch)
-            self.train(epoch)
-            self.test(epoch)
+        # for epoch in range(self.args['epoch']):
+        #     self.train_set_sampler.set_epoch(epoch)
+        #     self.train(epoch)
+        #     self.test(epoch)
 
         ### Activate to evaluate the model using pre-trained weights ###  
-        # path_bestmodel =  '/workspace/Diff-SV/code/weight/diff-sv.pt'
-        # self.best_model_dic = torch.load(path_bestmodel, map_location=self.args['device'])
-        # self.model = load_dict(self.args, self.model, self.best_model_dic['model'])
+        path_bestmodel =  '/home/hungle/Workspace/SpeakerAnonymization/Diff-SV/code/weight/diff-sv.pt'
+        self.best_model_dic = torch.load(path_bestmodel, map_location=self.args['device'])
+        self.model = load_dict(self.args, self.model, self.best_model_dic['model'])
         
-        self.model.load_state_dict(self.best_model_dic)
+        # self.model.load_state_dict(self.best_model_dic)
+        # self.test_noisy()
+        
+        ### Activate to evaluate the model using pre-trained weights ###  
+        # path_bestmodel = '/home/hungle/Workspace/SpeakerAnonymization/Diff-SV/code/weight/diff-sv.pt'
+        # self.best_model_dic = torch.load(path_bestmodel, map_location=self.args['device'])
+        # self.model = load_dict(self.model, self.best_model_dic['model']) # We will simplify load_dict
+
         self.test_noisy()    
 
     def train(self, epoch):
@@ -156,35 +165,37 @@ class ModelTrainer:
             self.update_best_model_dic = [0]
     
     def test_noisy(self):
+        self.test_audioset(self.best_epoch, 'audio_set_eval', self.eval_loader_audioset, self.audio_set.eval_trials)
+        print(self.args['path_audio_set_eval_trial'])
         ### 1. in-domain speech evaluation with in-domain noise ###
-        self.test_noise_set(self.best_epoch, 'noise_0')
-        self.test_noise_set(self.best_epoch, 'noise_5')
-        self.test_noise_set(self.best_epoch, 'noise_10')
-        self.test_noise_set(self.best_epoch, 'noise_15')
-        self.test_noise_set(self.best_epoch, 'noise_20')
+        # self.test_noise_set(self.best_epoch, 'noise_0')
+        # self.test_noise_set(self.best_epoch, 'noise_5')
+        # self.test_noise_set(self.best_epoch, 'noise_10')
+        # self.test_noise_set(self.best_epoch, 'noise_15')
+        # self.test_noise_set(self.best_epoch, 'noise_20')
         
-        self.test_noise_set(self.best_epoch, 'speech_0')
-        self.test_noise_set(self.best_epoch, 'speech_5')
-        self.test_noise_set(self.best_epoch, 'speech_10')
-        self.test_noise_set(self.best_epoch, 'speech_15')
-        self.test_noise_set(self.best_epoch, 'speech_20')
+        # self.test_noise_set(self.best_epoch, 'speech_0')
+        # self.test_noise_set(self.best_epoch, 'speech_5')
+        # self.test_noise_set(self.best_epoch, 'speech_10')
+        # self.test_noise_set(self.best_epoch, 'speech_15')
+        # self.test_noise_set(self.best_epoch, 'speech_20')
         
-        self.test_noise_set(self.best_epoch, 'music_0')
-        self.test_noise_set(self.best_epoch, 'music_5')
-        self.test_noise_set(self.best_epoch, 'music_10')
-        self.test_noise_set(self.best_epoch, 'music_15')
-        self.test_noise_set(self.best_epoch, 'music_20')
+        # self.test_noise_set(self.best_epoch, 'music_0')
+        # self.test_noise_set(self.best_epoch, 'music_5')
+        # self.test_noise_set(self.best_epoch, 'music_10')
+        # self.test_noise_set(self.best_epoch, 'music_15')
+        # self.test_noise_set(self.best_epoch, 'music_20')
 
-        ### 2. in-domain speech evaluation with out-of-domain noise ###
-        self.test_noise_set(self.best_epoch, 'nonspeech_0')
-        self.test_noise_set(self.best_epoch, 'nonspeech_5')
-        self.test_noise_set(self.best_epoch, 'nonspeech_10')
-        self.test_noise_set(self.best_epoch, 'nonspeech_15')
-        self.test_noise_set(self.best_epoch, 'nonspeech_20')
+        # ### 2. in-domain speech evaluation with out-of-domain noise ###
+        # self.test_noise_set(self.best_epoch, 'nonspeech_0')
+        # self.test_noise_set(self.best_epoch, 'nonspeech_5')
+        # self.test_noise_set(self.best_epoch, 'nonspeech_10')
+        # self.test_noise_set(self.best_epoch, 'nonspeech_15')
+        # self.test_noise_set(self.best_epoch, 'nonspeech_20')
 
-        ### 3. out-of-domain speech evaluation with out-of-domain noise ###
-        self.test_voices(self.best_epoch, 'voices_dev', self.dev_loader_voices, self.voices.dev_trials)
-        self.test_voices(self.best_epoch, 'voices_eval', self.eval_loader_voices, self.voices.eval_trials)
+        # ### 3. out-of-domain speech evaluation with out-of-domain noise ###
+        # self.test_voices(self.best_epoch, 'voices_dev', self.dev_loader_voices, self.voices.dev_trials)
+        # self.test_voices(self.best_epoch, 'voices_eval', self.eval_loader_voices, self.voices.eval_trials)
 
     def test_noise_set(self, epoch, key):
         self.enrollment_set.Key = key
@@ -203,6 +214,15 @@ class ModelTrainer:
             self.logger.log_metric(f'Min_DCF_{key}', min_dcf, epoch_step=epoch)
         if len(self.args['gpu_ids']) >1: self._synchronize()
 
+    def test_audioset(self, epoch, key, loader, trial):
+        self.embeddings = self._enrollment(loader)
+        if self.args['flag_parent']:
+            eer, min_dcf = self._calculate_eer(trial)
+            print(f"EER: {eer} MIN_DCF: {min_dcf}")
+            self.logger.log_metric(f'EER_{key}', eer, epoch_step=epoch)
+            self.logger.log_metric(f'Min_DCF_{key}', min_dcf, epoch_step=epoch)
+        if len(self.args['gpu_ids']) >1: self._synchronize()
+    
     def _enrollment(self, enrollment_loader):
         ### Return embedding dictionary ###
         self.model.eval()
@@ -256,8 +276,11 @@ class ModelTrainer:
         buffer1 = torch.stack(cos_sims[0], dim=0).view(batch, num_seg, -1)
         buffer2 = torch.stack(cos_sims[1], dim=0).view(batch, num_seg, -1)
         buffer1 = buffer1.repeat(1, num_seg, 1).view(batch * num_seg * num_seg, -1)
+        self.logger.log_text('general', "Reach cosine")
         buffer2 = buffer2.repeat(1, 1, num_seg).view(batch * num_seg * num_seg, -1)
         cos_sims = F.cosine_similarity(buffer1, buffer2)
+        self.logger.log_text('general', "Finish cosine")
+        
         cos_sims = cos_sims.view(batch, num_seg * num_seg)
         cos_sims = cos_sims.mean(dim=1)
 

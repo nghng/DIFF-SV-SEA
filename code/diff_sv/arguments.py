@@ -11,7 +11,7 @@ def get_args():
         'description'   : 'train and test diff-sv',
 
         # local
-        'path_logging'  : '/results',
+        'path_logging'  : '/home/hungle/Workspace/SpeakerAnonymization/Diff-SV/results',
 
         # wandb
         'wandb_group'         : None, 
@@ -33,9 +33,15 @@ def get_args():
         'path_voices_eval': '/data/VOiCES_Box_unzip/Speaker_Recognition/sid_eval/',
         'path_voices_eval_trials': '/data/VOiCES_Box_unzip/VOiCES_challenge_2019_post-eval-release/VOiCES_challenge_2019_eval.SID.trial-keys.lst',
 
+        # AudioSet DB
+        'path_audio_set_eval' : '/home/hungle/Workspace/Datasets/AudioSet/extracted_f_huggingface/exp/diff_sv/mcadam/ge15_balanced',
+        'path_audio_set_eval_trial' : "/home/hungle/Workspace/Datasets/AudioSet/extracted_f_huggingface/labels/nac/pair_metadata_fixed_ge15_balanced_lf_final_3.csv",
+        # 'path_audio_set_eval_trial' : "/home/hungle/Workspace/SpeakerAnonymization/data/metadata_train_2.csv",
+        # 'path_audio_set_eval_trial' : "/home/hungle/Workspace/SpeakerAnonymization/data/output/meta_data_diarize.txt",
+        
         # device
         'num_workers'   : 12,
-        'usable_gpu'    : '0,1,2,3',
+        'usable_gpu'    : '1',
         'tqdm_ncols'    : 90,
         'path_scripts'     : os.path.dirname(os.path.realpath(__file__))
     }
@@ -43,7 +49,7 @@ def get_args():
     experiment_args = {
         # env
         'epoch'                     : 320,
-        'batch_size'                : 160,
+        'batch_size'                : 70,
         'number_iteration_for_log'  : 20,
         'rand_seed'                 : 777,
         'flag_reproduciable'        : False,
@@ -91,5 +97,4 @@ def get_args():
     args = {}
     for k, v in chain(system_args.items(), experiment_args.items()):
         args[k] = v
-
     return args

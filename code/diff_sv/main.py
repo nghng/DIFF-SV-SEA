@@ -10,6 +10,7 @@ import trainers.train as train
 import data.data_loader as data
 from data.voxceleb1 import VoxCeleb1
 from data.voices import Voices
+from data.audio_set import AudioSet
 from optimizer.CosineAnnealingWarmUpRestarts import CosineAnnealingWarmUpRestarts
 from models.diffsv import DiffSV
 from log.controller import LogModuleController
@@ -55,30 +56,35 @@ def run(process_id, args):
         ).build()
         trainer.logger = logger
     
-    ### set dataset ###
-    trainer.vox1 = VoxCeleb1(
-        args['path_vox1_train'], 
-        args['path_vox1_test'], 
-        f'{args["path_vox1_test"]}_noise', 
-        args['path_vox1_trials']
-    )
-    args['num_speaker'] = 1211
+    # ## set dataset ###
+    # trainer.vox1 = VoxCeleb1(
+    #     args['path_vox1_train'], 
+    #     args['path_vox1_test'], 
+    #     f'{args["path_vox1_test"]}_noise', 
+    #     args['path_vox1_trials']
+    # )
+    # args['num_speaker'] = 1211
 
-    trainer.voices = Voices(
-        args['path_voices_dev'],
-        args['path_voices_dev_trials'],
-        args['path_voices_eval'],
-        args['path_voices_eval_trials']
+    # trainer.voices = Voices(
+    #     args['path_voices_dev'],
+    #     args['path_voices_dev_trials'],
+    #     args['path_voices_eval'],
+    #     args['path_voices_eval_trials']
+    # )
+    
+    trainer.audio_set = AudioSet(
+        path_eval_trial=args['path_audio_set_eval_trial']
     )
 
     ### set data loader ###
-    loaders = data.get_loaders(args, trainer.vox1, trainer.voices)
-    trainer.train_set_sampler = loaders[0]
-    trainer.train_loader = loaders[1]
-    trainer.enrollment_set = loaders[2]
-    trainer.enrollment_loader = loaders[3]
-    trainer.dev_loader_voices = loaders[4]
-    trainer.eval_loader_voices = loaders[5]
+    loaders = data.get_loaders(args, trainer.audio_set)
+    # trainer.train_set_sampler = loaders[0]
+    # trainer.train_loader = loaders[1]
+    # trainer.enrollment_set = loaders[2]
+    # trainer.enrollment_loader = loaders[3]
+    # trainer.dev_loader_voices = loaders[4]
+    # trainer.eval_loader_voices = loaders[5]
+    trainer.eval_loader_audioset = loaders
 
     ### set model ###
     model = DiffSV(args).to(args['device'])
@@ -89,37 +95,37 @@ def run(process_id, args):
         trainer.logger.log_parameter(args)
 
     ### set criterion ###
-    criterion = {}
-    classification_loss_function = importlib.import_module('loss.'+ args['classification_loss']).__getattribute__('LossFunction')
-    criterion['classification_loss'] = classification_loss_function(args['code_dim'], args['num_speaker']).to(args['device']) 
-    criterion_params = list(criterion['classification_loss'].parameters())
+    # criterion = {}
+    # classification_loss_function = importlib.import_module('loss.'+ args['classification_loss']).__getattribute__('LossFunction')
+    # criterion['classification_loss'] = classification_loss_function(args['code_dim'], args['num_speaker']).to(args['device']) 
+    # criterion_params = list(criterion['classification_loss'].parameters())
 
     ### set ddp if using multi gpu ###
-    if len(args['gpu_ids']) >1:   
-        model = nn.SyncBatchNorm.convert_sync_batchnorm(model)
-        model = nn.parallel.DistributedDataParallel(model, device_ids=[args['device']], find_unused_parameters=True)
-        criterion['classification_loss'] = nn.parallel.DistributedDataParallel(criterion['classification_loss'], device_ids=[args['device']], find_unused_parameters=True)
+    # if len(args['gpu_ids']) >1:   
+    #     model = nn.SyncBatchNorm.convert_sync_batchnorm(model)
+    #     model = nn.parallel.DistributedDataParallel(model, device_ids=[args['device']], find_unused_parameters=True)
+    #     criterion['classification_loss'] = nn.parallel.DistributedDataParallel(criterion['classification_loss'], device_ids=[args['device']], find_unused_parameters=True)
 
     trainer.model = model
-    trainer.criterion = criterion
+    # trainer.criterion = criterion
 
     ### set optimizer ###
-    trainer.optimizer = torch.optim.Adam(
-        list(model.parameters()) + criterion_params, 
-        lr=args['lr_start'], 
-        weight_decay=args['weigth_decay'],
-        amsgrad = args['amsgrad']
-    )
+    # trainer.optimizer = torch.optim.Adam(
+    #     list(model.parameters()) + criterion_params, 
+    #     lr=args['lr_start'], 
+    #     weight_decay=args['weigth_decay'],
+    #     amsgrad = args['amsgrad']
+    # )
 
     ### set lr scheduler ###
-    args['number_iteration'] = len(trainer.train_loader)
-    trainer.lr_scheduler = CosineAnnealingWarmUpRestarts(
-        trainer.optimizer, 
-        T_0=args['number_iteration'] * args['number_cycle'], 
-        T_mult=args['T_mult'], 
-        eta_max=args['eta_max'],  
-        T_up=args['number_iteration'] * args['warmup_number_cycle'], 
-        gamma=args['gamma'])
+    # args['number_iteration'] = len(trainer.train_loader)
+    # trainer.lr_scheduler = CosineAnnealingWarmUpRestarts(
+    #     trainer.optimizer, 
+    #     T_0=args['number_iteration'] * args['number_cycle'], 
+    #     T_mult=args['T_mult'], 
+    #     eta_max=args['eta_max'],  
+    #     T_up=args['number_iteration'] * args['warmup_number_cycle'], 
+    #     gamma=args['gamma'])
 
     ### train and test model ###
     trainer.run()

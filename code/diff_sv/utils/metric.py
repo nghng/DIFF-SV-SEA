@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 from sklearn import metrics
 from scipy.optimize import brentq
 from scipy.interpolate import interp1d
-
+# 0-1
 def calculate_EER(scores, labels):
     if len(scores) != len(labels):
         raise Exception('length between scores and labels is different')
